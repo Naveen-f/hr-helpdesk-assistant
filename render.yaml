@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: hr-helpdesk-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: HELPDESK_API_KEY
+        generateValue: true

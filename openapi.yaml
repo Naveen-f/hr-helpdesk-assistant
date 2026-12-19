@@ -1,0 +1,137 @@
+openapi: 3.0.3
+info:
+  title: HR/IT Helpdesk API
+  version: 1.0.0
+  description: Mock HR/IT helpdesk API used by watsonx Assistant.
+servers:
+  - url: https://YOUR-APP.onrender.com   # <-- replace with your Render URL
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+    Ticket:
+      type: object
+      properties:
+        ticket_id: { type: string }
+        employee_id: { type: string }
+        category: { type: string }
+        description: { type: string }
+        status: { type: string }
+        created_at: { type: string }
+security:
+  - ApiKeyAuth: []
+paths:
+  /leave/balance:
+    get:
+      operationId: getLeaveBalance
+      summary: Get leave balance for an employee
+      parameters:
+        - name: employee_id
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Leave balance
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  employee_id: { type: string }
+                  name: { type: string }
+                  total_days: { type: integer }
+                  leave_balance:
+                    type: object
+                    properties:
+                      casual: { type: integer }
+                      sick: { type: integer }
+                      earned: { type: integer }
+        "404":
+          description: Employee not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /tickets:
+    post:
+      operationId: createTicket
+      summary: Create a helpdesk ticket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [employee_id, category, description]
+              properties:
+                employee_id: { type: string }
+                category:
+                  type: string
+                  enum: [hr, it, payroll, facilities]
+                description: { type: string }
+      responses:
+        "201":
+          description: Ticket created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ticket" }
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /tickets/{ticket_id}:
+    get:
+      operationId: getTicketStatus
+      summary: Get ticket status
+      parameters:
+        - name: ticket_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Ticket details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ticket" }
+        "404":
+          description: Ticket not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /password-reset:
+    post:
+      operationId: resetPassword
+      summary: Send a password reset link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [employee_id]
+              properties:
+                employee_id: { type: string }
+      responses:
+        "200":
+          description: Reset link sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  employee_id: { type: string }
+                  message: { type: string }
+        "404":
+          description: Employee not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
