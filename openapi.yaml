@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: Mock HR/IT helpdesk API used by watsonx Assistant.
 servers:
-  - url: https://YOUR-APP.onrender.com   # <-- replace with your Render URL
+  - url: https://hr-helpdesk-assistant.onrender.com   # <-- replace with your Render URL
 components:
   securitySchemes:
     ApiKeyAuth:
