@@ -2,9 +2,9 @@ openapi: 3.0.3
 info:
   title: HR/IT Helpdesk API
   version: 1.0.0
-  description: Mock HR/IT helpdesk API used by watsonx Assistant.
+  description: Mock HR/IT helpdesk API used by an AI agent in watsonx Orchestrate.
 servers:
-  - url: https://hr-helpdesk-assistant.onrender.com   # <-- replace with your Render URL
+  - url: https://hr-helpdesk-assistant.onrender.com
 components:
   securitySchemes:
     ApiKeyAuth:
@@ -15,111 +15,180 @@ components:
     Error:
       type: object
       properties:
-        error: { type: string }
+        error:
+          type: string
     Ticket:
       type: object
       properties:
-        ticket_id: { type: string }
-        employee_id: { type: string }
-        category: { type: string }
-        description: { type: string }
-        status: { type: string }
-        created_at: { type: string }
+        ticket_id:
+          type: string
+        employee_id:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+        created_at:
+          type: string
 security:
   - ApiKeyAuth: []
 paths:
   /leave/balance:
     get:
-      operationId: getLeaveBalance
+      operationId: get_leave_balance
       summary: Get leave balance for an employee
+      description: >
+        Use this tool when an employee asks how many leave days they have left.
+        Requires the employee ID (format E followed by three digits, for example E101).
+        Always ask the user for the employee ID and never guess it.
+        Returns the employee name, total days, and the casual, sick and earned leave breakdown.
+        Returns a 404 error if the employee does not exist.
       parameters:
         - name: employee_id
           in: query
           required: true
-          schema: { type: string }
+          description: The employee ID provided by the user, for example E101.
+          schema:
+            type: string
+            pattern: '^[Ee][0-9]{3}$'
       responses:
         "200":
-          description: Leave balance
+          description: Leave balance for the employee
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  employee_id: { type: string }
-                  name: { type: string }
-                  total_days: { type: integer }
+                  employee_id:
+                    type: string
+                  name:
+                    type: string
+                  total_days:
+                    type: integer
                   leave_balance:
                     type: object
                     properties:
-                      casual: { type: integer }
-                      sick: { type: integer }
-                      earned: { type: integer }
+                      casual:
+                        type: integer
+                      sick:
+                        type: integer
+                      earned:
+                        type: integer
         "404":
           description: Employee not found
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Error" }
+              schema:
+                $ref: "#/components/schemas/Error"
   /tickets:
     post:
-      operationId: createTicket
+      operationId: create_ticket
       summary: Create a helpdesk ticket
+      description: >
+        Use this tool to raise a new HR or IT helpdesk ticket for an employee.
+        Before calling it, collect the employee ID, the category (hr, it, payroll or facilities)
+        and a short description of the problem from the user, then confirm the details with the user.
+        Only call this tool after the user confirms. Returns the new ticket ID and its status.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [employee_id, category, description]
+              required:
+                - employee_id
+                - category
+                - description
               properties:
-                employee_id: { type: string }
+                employee_id:
+                  type: string
+                  description: Employee ID such as E101. Ask the user, never guess.
+                  pattern: '^[Ee][0-9]{3}$'
                 category:
                   type: string
-                  enum: [hr, it, payroll, facilities]
-                description: { type: string }
+                  description: Ticket category chosen by the user.
+                  enum:
+                    - hr
+                    - it
+                    - payroll
+                    - facilities
+                description:
+                  type: string
+                  description: A short description of the problem, at least 5 characters.
+                  minLength: 5
       responses:
         "201":
           description: Ticket created
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Ticket" }
+              schema:
+                $ref: "#/components/schemas/Ticket"
         "400":
           description: Validation error
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Error" }
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Employee not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /tickets/{ticket_id}:
     get:
-      operationId: getTicketStatus
+      operationId: get_ticket_status
       summary: Get ticket status
+      description: >
+        Use this tool when an employee asks about the status of an existing helpdesk ticket.
+        Requires the ticket ID in the format TKT- followed by digits, for example TKT-1001.
+        Ask the user for the ticket ID and never guess it.
+        Returns the category, description and current status of the ticket.
+        Returns a 404 error if the ticket does not exist.
       parameters:
         - name: ticket_id
           in: path
           required: true
-          schema: { type: string }
+          description: The ticket ID provided by the user, for example TKT-1001.
+          schema:
+            type: string
+            pattern: '^[Tt][Kk][Tt]-[0-9]+$'
       responses:
         "200":
           description: Ticket details
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Ticket" }
+              schema:
+                $ref: "#/components/schemas/Ticket"
         "404":
           description: Ticket not found
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Error" }
+              schema:
+                $ref: "#/components/schemas/Error"
   /password-reset:
     post:
-      operationId: resetPassword
+      operationId: reset_password
       summary: Send a password reset link
+      description: >
+        Use this tool when an employee has forgotten their password or is locked out of their account.
+        Requires the employee ID (for example E101). Ask the user for it and never guess it.
+        Sends a password reset link to the employee's registered email and returns a confirmation message.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [employee_id]
+              required:
+                - employee_id
               properties:
-                employee_id: { type: string }
+                employee_id:
+                  type: string
+                  description: Employee ID such as E101. Ask the user, never guess.
+                  pattern: '^[Ee][0-9]{3}$'
       responses:
         "200":
           description: Reset link sent
@@ -128,10 +197,13 @@ paths:
               schema:
                 type: object
                 properties:
-                  employee_id: { type: string }
-                  message: { type: string }
+                  employee_id:
+                    type: string
+                  message:
+                    type: string
         "404":
           description: Employee not found
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Error" }
+              schema:
+                $ref: "#/components/schemas/Error"
